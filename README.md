@@ -79,6 +79,32 @@ $premiumMessage = PremiumMessage::createFromIncomingMessage(
 $smsTransceiver->sendMessage($premiumMessage);
 ```
 
+### Sending with fallback gateways
+
+Pass configured gateways to `ChainGateway` in the order you want to try them.
+
+```php
+use AnSms\Gateway\ChainGateway;
+use AnSms\Gateway\CellsyntGateway;
+use AnSms\Gateway\FortySixElksGateway;
+use AnSms\Message\Message;
+use AnSms\SmsTransceiver;
+
+$primary = new CellsyntGateway($username, $password);
+$fallback = new FortySixElksGateway($apiUsername, $apiPassword);
+$sender = new SmsTransceiver(new ChainGateway($primary, $fallback));
+$sender->sendMessage(Message::create('46700000000', 'Hello world!', 'Example'));
+```
+
+Each message starts with the first gateway. Only an `AnSms\Exception\SendException`
+triggers a switch to the next gateway. If all gateways fail, the last exception
+is rethrown and any remaining messages in the batch are left unsent.
+
+Fallback happens during submission. A later delivery failure does not trigger a
+retry. A gateway may have accepted a message before timing out, so a retry can
+cause duplicate delivery. Use the originating gateway directly for incoming
+messages, delivery reports and premium SMS tied to a provider session.
+
 ## Upgrading
 
 Please see [UPGRADING](UPGRADING.md) for details.
